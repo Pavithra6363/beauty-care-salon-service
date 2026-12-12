@@ -1,0 +1,48 @@
+services:
+
+  mysql:
+    image: mysql:8.0
+    container_name: beautycare-mysql-compose
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: "BeautyCare@123"
+      MYSQL_DATABASE: beautycare_db
+    ports:
+      - "3307:3306"
+    volumes:
+      - beautycare_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-pBeautyCare@123"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: beautycare-backend-compose
+    restart: unless-stopped
+    ports:
+      - "8082:8082"
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/beautycare_db
+      DB_USERNAME: root
+      DB_PASSWORD: "BeautyCare@123"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: beautycare-frontend-compose
+    restart: unless-stopped
+    ports:
+      - "5174:80"
+    depends_on:
+      - backend
+
+volumes:
+  beautycare_mysql_data:

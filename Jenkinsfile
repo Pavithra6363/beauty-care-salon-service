@@ -44,19 +44,18 @@ pipeline {
         }
 
         
-        // STAGE 5: SonarQube code quality analysis
-        stage('SonarQube Analysis') {
-            steps {
-                withSonarQubeEnv('sonarqube-server') {
-                    sh '''
-                     mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.5.0.6356:sonar \
-                     -Dsonar.projectKey=${SONAR_PROJECT_KEY} \
-                    -Dsonar.host.url=${SONAR_HOST_URL} \
-                    -Dsonar.token=${SONAR_AUTH_TOKEN}
-                     '''
+     
+stage('SonarQube Analysis') {
+    steps {
+        withSonarQubeEnv('sonarqube-server') {
+            sh '''
+                mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.5.0.6356:sonar \
+                -Dsonar.projectKey=beautycare-salon-service
+            '''
         }
     }
 }
+
 
 
         // STAGE 6: Wait for SonarQube Quality Gate
