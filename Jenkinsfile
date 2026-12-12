@@ -57,8 +57,6 @@ stage('SonarQube Analysis') {
 }
 
 
-
-
         // STAGE 6: Wait for SonarQube Quality Gate
         stage('Quality Gate') {
             steps {
@@ -79,16 +77,21 @@ stage('SonarQube Analysis') {
         }
 
         // STAGE 8: Trivy security scan
-        stage('Trivy Security Scan') {
-            steps {
-                sh '''
-                    trivy image \
+       
+            stage('Trivy Security Scan') {
+                steps {
+                    sh '''
+                    docker run --rm \
+                    -v /var/run/docker.sock:/var/run/docker.sock \
+                    -v trivy-cache:/root/.cache/ \
+                     aquasec/trivy:latest image \
                     --exit-code 1 \
                     --severity HIGH,CRITICAL \
-                    ${APP_NAME}:${IMAGE_TAG}
-                '''
-            }
-        }
+                   beautycare-salon-service:${IMAGE_TAG}
+                    '''
+    }
+}
+
 
         // STAGE 9: Deploy application using Docker Compose
         stage('Deploy') {
