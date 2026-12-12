@@ -44,17 +44,20 @@ pipeline {
         }
 
         
-     
+        
 stage('SonarQube Analysis') {
     steps {
         withSonarQubeEnv('sonarqube-server') {
             sh '''
                 mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.5.0.6356:sonar \
-                -Dsonar.projectKey=beautycare-salon-service
+                -Dsonar.projectKey=beautycare-salon-service \
+                -Dsonar.host.url=$SONAR_HOST_URL \
+                -Dsonar.token=$SONAR_AUTH_TOKEN
             '''
         }
     }
 }
+
 
 
 
