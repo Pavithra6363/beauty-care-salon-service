@@ -2,6 +2,12 @@
 pipeline {
     agent any
 
+    options {
+        skipDefaultCheckout(true)
+        disableConcurrentBuilds()
+        timestamps()
+    }
+
     tools {
         maven 'MyMaven'
     }
@@ -14,7 +20,7 @@ pipeline {
 
     stages {
 
-        // STAGE 1: Download source code from GitHub
+        // 1. Git Checkout
         stage('Git Checkout') {
             steps {
                 git branch: 'main',
@@ -22,42 +28,40 @@ pipeline {
             }
         }
 
-        // STAGE 2: Compile Java application
+        // 2. Maven Build
         stage('Maven Build') {
             steps {
                 sh 'mvn clean compile'
             }
         }
 
-        // STAGE 3: Run unit tests
+        // 3. Unit Testing
         stage('Unit Testing') {
             steps {
                 sh 'mvn test'
             }
         }
 
-        // STAGE 4: Package Spring Boot application
+        // 4. Package Application
         stage('Package Application') {
             steps {
                 sh 'mvn package -DskipTests'
             }
         }
 
-        
-
-stage('SonarQube Analysis') {
-    steps {
-        withSonarQubeEnv('sonarqube-server') {
-            sh '''
-                mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.5.0.6356:sonar \
-                -Dsonar.projectKey=beautycare-salon-service
-            '''
+        // 5. SonarQube Analysis
+        stage('SonarQube Analysis') {
+            steps {
+                withSonarQubeEnv('sonarqube-server') {
+                    sh '''
+                        mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.5.0.6356:sonar \
+                        -Dsonar.projectKey=${SONAR_PROJECT_KEY}
+                    '''
+                }
+            }
         }
-    }
-}
 
-
-        // STAGE 6: Wait for SonarQube Quality Gate
+        // 6. Quality Gate
         stage('Quality Gate') {
             steps {
                 timeout(time: 5, unit: 'MINUTES') {
@@ -66,41 +70,48 @@ stage('SonarQube Analysis') {
             }
         }
 
-        // STAGE 7: Build Docker image
+        // 7. Docker Build
         stage('Docker Build') {
             steps {
                 sh '''
-                    docker build \
-                    -t ${APP_NAME}:${IMAGE_TAG} .
+                    docker build -t ${APP_NAME}:${IMAGE_TAG} .
                 '''
             }
         }
 
-        // STAGE 8: Trivy security scan 
-stage('Trivy Security Scan') {
-    steps {
-        echo 'Starting Trivy Docker image security scan...'
+        // 8. Trivy Security Scan
+        stage('Trivy Security Scan') {
+            steps {
+                echo 'Starting Trivy security scan...'
 
-        sh '''
-            docker run --rm \
-              -v /var/run/docker.sock:/var/run/docker.sock \
-              -v trivy-cache:/root/.cache/trivy \
-              aquasec/trivy:latest image \
-              --timeout 20m \
-              --scanners vuln \
-              --exit-code 1 \
-              --severity HIGH,CRITICAL \
-              beautycare-salon-service:${IMAGE_TAG}
-        '''
-    }
-}
+                sh '''
+                    docker run --rm \
+                      -e DOCKER_HOST=unix:///var/run/docker.sock \
+                      -v /var/run/docker.sock:/var/run/docker.sock \
+                      -v trivy-cache:/root/.cache/trivy \
+                      aquasec/trivy:latest \
+                      --timeout 20m \
+                      image \
+                      --scanners vuln \
+                      --exit-code 1 \
+                      --severity HIGH,CRITICAL \
+                      ${APP_NAME}:${IMAGE_TAG}
+                '''
+            }
+        }
 
-
-
-        // STAGE 9: Deploy application using Docker Compose
+        // 9. Deploy Application
         stage('Deploy') {
-    ...
-}
+            steps {
+                echo 'Deploying BeautyCare application...'
+
+                sh '''
+                    docker compose up -d
+                '''
+
+                echo 'Docker Compose deployment command completed.'
+            }
+        }
     }
 
     post {
