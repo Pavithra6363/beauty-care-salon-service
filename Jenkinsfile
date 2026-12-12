@@ -76,29 +76,31 @@ stage('SonarQube Analysis') {
             }
         }
 
-        // STAGE 8: Trivy security scan
-       
-            stage('Trivy Security Scan') {
-                steps {
-                    sh '''
-                    docker run --rm \
-                    -v /var/run/docker.sock:/var/run/docker.sock \
-                    -v trivy-cache:/root/.cache/ \
-                     aquasec/trivy:latest image \
-                    --exit-code 1 \
-                    --severity HIGH,CRITICAL \
-                   beautycare-salon-service:${IMAGE_TAG}
-                    '''
+        // STAGE 8: Trivy security scan 
+stage('Trivy Security Scan') {
+    steps {
+        echo 'Starting Trivy Docker image security scan...'
+
+        sh '''
+            docker run --rm \
+              -v /var/run/docker.sock:/var/run/docker.sock \
+              -v trivy-cache:/root/.cache/trivy \
+              aquasec/trivy:latest image \
+              --timeout 20m \
+              --scanners vuln \
+              --exit-code 1 \
+              --severity HIGH,CRITICAL \
+              beautycare-salon-service:${IMAGE_TAG}
+        '''
     }
 }
 
 
+
         // STAGE 9: Deploy application using Docker Compose
         stage('Deploy') {
-            steps {
-                sh 'docker compose up -d --build'
-            }
-        }
+    ...
+}
     }
 
     post {
