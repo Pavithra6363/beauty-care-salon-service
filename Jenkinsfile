@@ -3,12 +3,13 @@ pipeline {
     agent any
 
     tools {
-    maven 'MyMaven'
-}
+        maven 'MyMaven'
+    }
 
     environment {
         APP_NAME = 'beautycare-salon-service'
         IMAGE_TAG = "v${BUILD_NUMBER}"
+        SONAR_PROJECT_KEY = 'beautycare-salon-service'
     }
 
     stages {
@@ -47,8 +48,8 @@ pipeline {
             steps {
                 withSonarQubeEnv('sonarqube-server') {
                     sh '''
-                        mvn sonar:sonar \
-                        -Dsonar.projectKey=beautycare-salon-service
+                        mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.5.0.6356:sonar \
+                        -Dsonar.projectKey=${SONAR_PROJECT_KEY}
                     '''
                 }
             }
@@ -58,12 +59,12 @@ pipeline {
         stage('Quality Gate') {
             steps {
                 timeout(time: 5, unit: 'MINUTES') {
-                     waitForQualityGate abortPipeline: true
+                    waitForQualityGate abortPipeline: true
+                }
+            }
         }
-    }
-}
 
-        // STAGE 6: Build Docker image
+        // STAGE 7: Build Docker image
         stage('Docker Build') {
             steps {
                 sh '''
@@ -73,7 +74,7 @@ pipeline {
             }
         }
 
-        // STAGE 7: Trivy security scan
+        // STAGE 8: Trivy security scan
         stage('Trivy Security Scan') {
             steps {
                 sh '''
@@ -85,13 +86,12 @@ pipeline {
             }
         }
 
-        // STAGE 8: Deploy application using Docker Compose
+        // STAGE 9: Deploy application using Docker Compose
         stage('Deploy') {
             steps {
                 sh 'docker compose up -d --build'
             }
         }
-        
     }
 
     post {
