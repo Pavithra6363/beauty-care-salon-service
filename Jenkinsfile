@@ -3,8 +3,8 @@ pipeline {
     agent any
 
     tools {
-        maven 'mymaven'
-    }
+    maven 'MyMaven'
+}
 
     environment {
         APP_NAME = 'beautycare-salon-service'
@@ -53,7 +53,7 @@ pipeline {
                 }
             }
         }
-        
+
         // STAGE 6: Wait for SonarQube Quality Gate
         stage('Quality Gate') {
             steps {
