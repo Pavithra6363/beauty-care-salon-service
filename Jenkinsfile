@@ -80,25 +80,26 @@ pipeline {
         }
 
         // 8. Trivy Security Scan
-        stage('Trivy Security Scan') {
-            steps {
-                echo 'Starting Trivy security scan...'
+        
+stage('Trivy Security Scan') {
+    steps {
+        echo 'Starting Trivy security scan...'
 
-                sh '''
-                    docker run --rm \
-                      -e DOCKER_HOST=unix:///var/run/docker.sock \
-                      -v /var/run/docker.sock:/var/run/docker.sock \
-                      -v trivy-cache:/root/.cache/trivy \
-                      aquasec/trivy:latest \
-                      --timeout 20m \
-                      image \
-                      --scanners vuln \
-                      --exit-code 1 \
-                      --severity HIGH,CRITICAL \
-                      ${APP_NAME}:${IMAGE_TAG}
-                '''
-            }
-        }
+        sh '''
+            docker run --rm \
+              -v /var/run/docker.sock:/var/run/docker.sock \
+              -v trivy-cache:/root/.cache/trivy \
+              aquasec/trivy:latest \
+              image \
+              --timeout 30m \
+              --parallel 1 \
+              --scanners vuln \
+              --exit-code 1 \
+              --severity HIGH,CRITICAL \
+              ${APP_NAME}:${IMAGE_TAG}
+        '''
+    }
+}
 
         // 9. Deploy Application
         stage('Deploy') {
