@@ -43,3 +43,11 @@ application-local.properties
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Terraform
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/crash.log
+terraform.tf/
+
