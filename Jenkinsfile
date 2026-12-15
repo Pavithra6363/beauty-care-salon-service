@@ -103,17 +103,12 @@ stage('Trivy Security Scan') {
 
         // 9. Deploy Application
         stage('Deploy') {
-            steps {
-                echo 'Deploying BeautyCare application...'
-
-                sh '''
-                    docker compose up -d
-                '''
-
-                echo 'Docker Compose deployment command completed.'
-            }
-        }
+    steps {
+        sh '''
+            docker compose -p beautycare-devopssalon-service up -d --build
+        '''
     }
+}
 
     post {
         success {
