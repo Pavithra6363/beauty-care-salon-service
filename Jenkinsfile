@@ -20,7 +20,6 @@ pipeline {
 
     stages {
 
-        // 1. Git Checkout
         stage('Git Checkout') {
             steps {
                 git branch: 'main',
@@ -28,28 +27,24 @@ pipeline {
             }
         }
 
-        // 2. Maven Build
         stage('Maven Build') {
             steps {
                 sh 'mvn clean compile'
             }
         }
 
-        // 3. Unit Testing
         stage('Unit Testing') {
             steps {
                 sh 'mvn test'
             }
         }
 
-        // 4. Package Application
         stage('Package Application') {
             steps {
                 sh 'mvn package -DskipTests'
             }
         }
 
-        // 5. SonarQube Analysis
         stage('SonarQube Analysis') {
             steps {
                 withSonarQubeEnv('sonarqube-server') {
@@ -61,7 +56,6 @@ pipeline {
             }
         }
 
-        // 6. Quality Gate
         stage('Quality Gate') {
             steps {
                 timeout(time: 5, unit: 'MINUTES') {
@@ -70,7 +64,49 @@ pipeline {
             }
         }
 
-        // 7. Docker Build
+        // Terraform stages
+
+        stage('Terraform Init') {
+            steps {
+                sh '''
+                    docker run --rm \
+                      -v jenkins_home:/jenkins_home \
+                      -v /var/run/docker.sock:/var/run/docker.sock \
+                      -w /jenkins_home/workspace/Mydeployment/terraform \
+                      beautycare-terraform:v1 \
+                      init -input=false
+                '''
+            }
+        }
+
+        stage('Terraform Validate') {
+            steps {
+                sh '''
+                    docker run --rm \
+                      -v jenkins_home:/jenkins_home \
+                      -v /var/run/docker.sock:/var/run/docker.sock \
+                      -w /jenkins_home/workspace/Mydeployment/terraform \
+                      beautycare-terraform:v1 \
+                      validate
+                '''
+            }
+        }
+
+        stage('Terraform Plan') {
+            steps {
+                sh '''
+                    docker run --rm \
+                      -v jenkins_home:/jenkins_home \
+                      -v /var/run/docker.sock:/var/run/docker.sock \
+                      -w /jenkins_home/workspace/Mydeployment/terraform \
+                      beautycare-terraform:v1 \
+                      plan -input=false -var-file=development.tfvars
+                '''
+            }
+        }
+
+        // Docker stages
+
         stage('Docker Build') {
             steps {
                 sh '''
@@ -79,7 +115,6 @@ pipeline {
             }
         }
 
-        // 8. Trivy Security Scan
         stage('Trivy Security Scan') {
             steps {
                 echo 'Starting Trivy security scan...'
@@ -100,7 +135,6 @@ pipeline {
             }
         }
 
-        // 9. Deploy Application
         stage('Deploy') {
             steps {
                 sh '''
